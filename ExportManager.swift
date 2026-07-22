@@ -13,8 +13,8 @@ struct ExportManager {
             ctx.beginPage()
             let g = ctx.cgContext
 
-            // UMR Blue header bar
-            g.setFillColor(UIColor(red: 0, green: 0.247, blue: 0.498, alpha: 1).cgColor)
+            // Medventi blue header bar
+            g.setFillColor(UIColor(red: 0.082, green: 0.145, blue: 0.263, alpha: 1).cgColor)
             g.fill(CGRect(x: 0, y: 0, width: 595, height: 70))
 
             // Header text
@@ -22,13 +22,13 @@ struct ExportManager {
                 .font: UIFont.systemFont(ofSize: 18, weight: .semibold),
                 .foregroundColor: UIColor.white
             ]
-            "UMR Transkription".draw(at: CGPoint(x: 40, y: 22), withAttributes: headerAttrs)
+            "open listening".draw(at: CGPoint(x: 40, y: 22), withAttributes: headerAttrs)
 
             let subAttrs: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 10, weight: .regular),
                 .foregroundColor: UIColor.white.withAlphaComponent(0.7)
             ]
-            "Universitätsmedizin Rostock · DSGVO-konform".draw(at: CGPoint(x: 40, y: 46), withAttributes: subAttrs)
+            "Medventi · lokale klinische KI".draw(at: CGPoint(x: 40, y: 46), withAttributes: subAttrs)
 
             // Metadata block
             var y: CGFloat = 96
@@ -79,7 +79,7 @@ struct ExportManager {
                 .font: UIFont.systemFont(ofSize: 8),
                 .foregroundColor: UIColor.systemGray3
             ]
-            let footer = "Erstellt mit UMR Transkription · Lokale KI · Audio wurde nicht übertragen"
+            let footer = "Erstellt mit open listening · Lokale KI · Audio wurde nicht übertragen"
             footer.draw(at: CGPoint(x: 40, y: 810), withAttributes: footerAttrs)
         }
     }
@@ -88,7 +88,7 @@ struct ExportManager {
 
     static func plainText(record: TranscriptionRecord) -> String {
         """
-        UMR Transkription
+        open listening
         \(record.formattedDate) · \(record.formattedDuration) · \(record.language.uppercased())
 
         ---
@@ -96,7 +96,7 @@ struct ExportManager {
         \(record.transcript)
 
         ---
-        Erstellt mit UMR Transkription (Whisper \(record.modelUsed))
+        Erstellt mit open listening · \(record.modelUsed) · lokale Verarbeitung
         """
     }
 
@@ -105,7 +105,7 @@ struct ExportManager {
     static func share(record: TranscriptionRecord, from view: UIView) {
         let pdfData = generatePDF(record: record)
         let pdfURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("UMR_Transkription_\(record.id).pdf")
+            .appendingPathComponent("open_listening_\(record.id).pdf")
         try? pdfData.write(to: pdfURL)
 
         let text = plainText(record: record)

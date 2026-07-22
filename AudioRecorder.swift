@@ -21,8 +21,8 @@ class AudioRecorder: NSObject, ObservableObject {
     // Returns temp file URL for the recording
     func start() async throws {
         let session = AVAudioSession.sharedInstance()
-        try await session.setCategory(.record, mode: .default)
-        try await session.setActive(true)
+        try session.setCategory(.record, mode: .default)
+        try session.setActive(true)
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
@@ -69,9 +69,7 @@ class AudioRecorder: NSObject, ObservableObject {
         recordingDuration = currentTime
         state = .stopped
 
-        Task {
-            try? await AVAudioSession.sharedInstance().setActive(false)
-        }
+        try? AVAudioSession.sharedInstance().setActive(false)
     }
 
     func reset() {

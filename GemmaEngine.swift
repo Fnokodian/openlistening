@@ -84,7 +84,7 @@ class GemmaEngine: ObservableObject {
         )
         let response = try await session.respond(
             to: prompt,
-            options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 700)
+            options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 1000)
         )
 
         let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)

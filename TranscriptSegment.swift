@@ -21,7 +21,7 @@ enum SessionTranscriptStore {
             appropriateFor: nil,
             create: true
         )) ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("UMRTranscriptSessions", isDirectory: true)
+        let dir = base.appendingPathComponent("MedventiTranscriptSessions", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         }

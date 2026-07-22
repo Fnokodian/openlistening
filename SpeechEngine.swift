@@ -133,13 +133,20 @@ class AppleSpeechEngine: NSObject {
         }
 
         loadMedicalSpeechHints()
+
+        // Compile the distilled SNOMED/Alpha-ID vocabulary into a Custom
+        // Language Model. Without this call, customLanguageModelConfiguration
+        // stays nil and only the contextualStrings hints are active.
+        if #available(iOS 17.0, *) {
+            await prepareMedicalVocabularyModel(locale: locale)
+        }
     }
 
     func startListening() async throws {
         stopListening()
 
         guard recognizer != nil else {
-            throw NSError(domain: "UMRTranscribe", code: 1, userInfo: [NSLocalizedDescriptionKey: "Spracherkennung konnte nicht initialisiert werden."])
+            throw NSError(domain: "AmbientListening", code: 1, userInfo: [NSLocalizedDescriptionKey: "Spracherkennung konnte nicht initialisiert werden."])
         }
         isStopping = false
 
@@ -154,7 +161,7 @@ class AppleSpeechEngine: NSObject {
         // recognition. The live segment log is the primary source — this CAF
         // is only kept for debug / future re-processing.
         let audioURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("UMRSession-\(UUID().uuidString)")
+            .appendingPathComponent("MedventiSession-\(UUID().uuidString)")
             .appendingPathExtension("caf")
         sessionAudioURL = audioURL
         do {
@@ -348,7 +355,7 @@ class AppleSpeechEngine: NSObject {
         let decoded = try JSONDecoder().decode(MedicalVocabularyResource.self, from: data)
         let modelData = SFCustomLanguageModelData(
             locale: locale,
-            identifier: "de.umrostock.transcribe.medical",
+            identifier: "de.medventi.ambient.medical",
             version: decoded.version
         )
 

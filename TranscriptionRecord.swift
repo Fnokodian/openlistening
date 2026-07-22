@@ -9,7 +9,7 @@ struct TranscriptionRecord: Identifiable, Codable {
     var modelUsed: String = "whisper-large-v3"
 
     // Session references — both files live under
-    // <AppSupport>/UMRTranscriptSessions/<sessionID>/
+    // <AppSupport>/MedventiTranscriptSessions/<sessionID>/
     var sessionID: UUID? = nil
     var segmentsFileName: String? = nil
     var transcriptFileName: String? = nil
@@ -38,7 +38,7 @@ struct TranscriptionRecord: Identifiable, Codable {
 class TranscriptionStore: ObservableObject {
     @Published var records: [TranscriptionRecord] = []
 
-    private let key = "umr_transcriptions"
+    private let key = "medventi_transcriptions"
 
     init() { load() }
 

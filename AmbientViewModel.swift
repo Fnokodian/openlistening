@@ -42,7 +42,7 @@ class AmbientViewModel: ObservableObject {
     @Published var currentSegmentsFileName: String?
     @Published var currentTranscriptFileName: String?
 
-    private let draftTranscriptKey = "umr_current_raw_transcript_draft"
+    private let draftTranscriptKey = "medventi_current_raw_transcript_draft"
 
     // MARK: - Sub-engines
     let speechEngine = SpeechEngine()
@@ -283,6 +283,16 @@ class AmbientViewModel: ObservableObject {
         // IMPORTANT: only the merged full-session transcript is ever passed in.
         await summaryEngine.summarize(transcript: finalTranscript)
         state = .done
+    }
+
+    /// Called from the format picker AFTER the new format has been set.
+    /// Switching the format once a session is done means the user wants to
+    /// START A NEW RECORDING in that format — not re-summarize the old
+    /// transcript. The completed session was already auto-saved to history,
+    /// so we simply reset and get ready for the next session.
+    func startFreshSessionIfDone() {
+        guard state == .done else { return }
+        reset()
     }
 
     func reset() {

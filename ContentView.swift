@@ -8,7 +8,7 @@ struct ContentView: View {
         TabView {
             AmbientListeningView(vm: ambientVM, store: store)
                 .tabItem {
-                    Label("Ambient", systemImage: "waveform.badge.mic")
+                    Label("Hören", systemImage: "waveform.badge.mic")
                 }
 
             HistoryView(store: store)
@@ -16,7 +16,7 @@ struct ContentView: View {
                     Label("Verlauf", systemImage: "list.bullet.rectangle")
                 }
         }
-        .tint(Color("UMRBlue"))
+        .tint(Color("MedventiBlue"))
         .task {
             await ambientVM.loadModels()
         }

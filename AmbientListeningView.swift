@@ -11,10 +11,10 @@ struct AmbientListeningView: View {
             ScrollView {
                 VStack(spacing: 20) {
 
-                    UMRHeader()
+                    MedventiHeader()
 
                     // ── Language + format pickers ─────────────
-                    PickerCard(vm: vm)
+                    PickerCard(vm: vm, summaryEngine: vm.summaryEngine)
 
                     // ── Central listen button ─────────────────
                     ListenButton(vm: vm)
@@ -26,7 +26,7 @@ struct AmbientListeningView: View {
 
                     // ── Processing states ─────────────────────
                     if vm.state == .transcribing {
-                        StatusCard(icon: "waveform", text: "Transkribiere mit Whisper…", color: Color("UMRBlue"))
+                        StatusCard(icon: "waveform", text: "Transkribiere mit Whisper…", color: Color("MedventiBlue"))
                     }
                     if vm.state == .summarizing {
                         StatusCard(icon: "brain", text: "Erstelle \(vm.summaryEngine.selectedFormat.rawValue)…", color: .purple)
@@ -51,7 +51,7 @@ struct AmbientListeningView: View {
 
                     Spacer(minLength: 24)
 
-                    Text("build 0.1 · Apache 2.0 licensed")
+                    Text("build 0.1.0726 · Apache 2.0 licensed")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.secondary)
                         .padding(.bottom, 8)
@@ -112,12 +112,11 @@ struct AmbientListeningView: View {
     }
 }
 
-// MARK: - UMR Header
-struct UMRHeader: View {
+// MARK: - Medventi Header
+struct MedventiHeader: View {
     var body: some View {
-        Text("ambient listening")
-            .font(.custom("Poppins-Bold", size: 28))
-            .fontWeight(.heavy)
+        Text("open listening")
+            .font(.system(size: 32, weight: .semibold, design: .serif))
             .foregroundColor(.black)
             .frame(maxWidth: .infinity, alignment: .center)
             .accessibilityAddTraits(.isHeader)
@@ -160,7 +159,7 @@ struct EngineStatusCard: View {
                     Circle().fill(statusColor).frame(width: 8, height: 8)
                     Text(vm.engineLabel)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Color("UMRBlue"))
+                        .foregroundColor(Color("MedventiBlue"))
                 }
                 if !statusText.isEmpty {
                     Text(statusText)
@@ -179,6 +178,7 @@ struct EngineStatusCard: View {
 // MARK: - Picker Card
 struct PickerCard: View {
     @ObservedObject var vm: AmbientViewModel
+    @ObservedObject var summaryEngine: SummaryEngine
 
     var body: some View {
         VStack(spacing: 12) {
@@ -194,40 +194,89 @@ struct PickerCard: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(Color("UMRBlue"))
+                .tint(Color("MedventiBlue"))
                 .frame(minWidth: 190, alignment: .trailing)
             }
 
             Divider()
 
             // Output format
-            HStack {
+            VStack(alignment: .leading, spacing: 10) {
                 Label("Ausgabe", systemImage: "doc.badge.gearshape")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(.secondary)
-                Spacer()
-                Picker("", selection: $vm.summaryEngine.selectedFormat) {
-                    ForEach(SummaryFormat.allCases) { fmt in
-                        if fmt.usesEmojiIcon {
-                            Text("\(fmt.icon) \(fmt.rawValue)").tag(fmt)
-                        } else {
-                            Label(fmt.rawValue, systemImage: fmt.icon).tag(fmt)
+
+                LazyVGrid(columns: [
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8)
+                ], spacing: 8) {
+                    ForEach(SummaryFormat.allCases) { format in
+                        OutputFormatButton(
+                            format: format,
+                            isSelected: summaryEngine.selectedFormat == format
+                        ) {
+                            let previous = summaryEngine.selectedFormat
+                            withAnimation(.easeInOut(duration: 0.16)) {
+                                summaryEngine.selectedFormat = format
+                            }
+                            // Switching format after a completed session
+                            // means: start a new recording in that format.
+                            // The old session is already saved to history.
+                            if previous != format {
+                                vm.startFreshSessionIfDone()
+                            }
                         }
                     }
                 }
-                .pickerStyle(.menu)
-                .tint(Color("UMRBlue"))
             }
 
             // Gemma download hint
-            if !vm.summaryEngine.gemmaEngine.isModelDownloaded {
-                GemmaDownloadBanner(engine: vm.summaryEngine.gemmaEngine)
+            if !summaryEngine.gemmaEngine.isModelDownloaded {
+                GemmaDownloadBanner(engine: summaryEngine.gemmaEngine)
             }
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground))
         .cornerRadius(12)
         .disabled(vm.state == .listening || vm.state == .transcribing || vm.state == .summarizing)
+    }
+}
+
+struct OutputFormatButton: View {
+    let format: SummaryFormat
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: format.icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 18)
+
+                Text(format.rawValue)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 0)
+            }
+            .foregroundColor(isSelected ? .white : Color("MedventiBlue"))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+            .background(isSelected ? Color("MedventiBlue") : Color("MedventiBlue").opacity(0.08))
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(Color("MedventiBlue").opacity(isSelected ? 0 : 0.22), lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(format.rawValue)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -263,9 +312,9 @@ struct ListenButton: View {
 	                } label: {
                     ZStack {
                         Circle()
-                            .fill(isListening ? Color.red : Color("UMRRed"))
+                            .fill(isListening ? Color.red : Color("MedventiAccent"))
                             .frame(width: 90, height: 90)
-                            .shadow(color: (isListening ? Color.red : Color("UMRRed")).opacity(0.35),
+                            .shadow(color: (isListening ? Color.red : Color("MedventiAccent")).opacity(0.35),
                                     radius: 16, y: 6)
 
                         if isWorking {
@@ -309,9 +358,9 @@ struct LiveTranscriptCard: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(.red)
             Text(text)
-                .font(.system(size: 14))
+                .font(.system(size: 16))
                 .foregroundColor(.primary)
-                .lineSpacing(3)
+                .lineSpacing(4)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -382,11 +431,11 @@ struct TranscriptResultCard: View {
                             Text(format.rawValue)
                         }
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Color("UMRBlue"))
+                        .foregroundColor(Color("MedventiBlue"))
                     } else {
                         Label(format.rawValue, systemImage: format.icon)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Color("UMRBlue"))
+                            .foregroundColor(Color("MedventiBlue"))
                     }
                     Spacer()
                     Button {
@@ -394,10 +443,10 @@ struct TranscriptResultCard: View {
                     } label: {
                         Text("Kopieren")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(Color("UMRBlue"))
+                            .foregroundColor(Color("MedventiBlue"))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(Color("UMRBlue").opacity(0.1))
+                            .background(Color("MedventiBlue").opacity(0.1))
                             .cornerRadius(6)
                     }
                 }
@@ -408,7 +457,13 @@ struct TranscriptResultCard: View {
                         .foregroundColor(.secondary)
                         .italic()
                 } else {
-                    Text(summary)
+                    // Graphical tooth schema (dental format only), fed by the
+                    // machine-readable "FDI-BEFUNDE:" line the model emits.
+                    if format == .dentist {
+                        ToothSchemaView(findings: dentalFindings)
+                    }
+
+                    Text(displayedSummary)
                         .font(.system(size: 14))
                         .lineSpacing(4)
                         .foregroundColor(.primary)
@@ -441,9 +496,9 @@ struct TranscriptResultCard: View {
 
             if showTranscript {
                 Text(transcript)
-                    .font(.system(size: 13))
+                    .font(.system(size: 15))
                     .foregroundColor(.secondary)
-                    .lineSpacing(3)
+                    .lineSpacing(4)
                     .textSelection(.enabled)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
@@ -477,15 +532,212 @@ struct TranscriptResultCard: View {
                 Image(systemName: icon).font(.system(size: 15))
                 Text(label).font(.system(size: 11))
             }
-            .foregroundColor(Color("UMRBlue"))
+            .foregroundColor(Color("MedventiBlue"))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
         }
         .buttonStyle(.plain)
     }
+
+    // MARK: Dental parsing
+
+    /// True if the line is the machine-readable FDI line — tolerant of
+    /// markdown decoration the model sometimes adds ("**FDI-BEFUNDE:**").
+    private func isFdiLine(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "*", with: "")
+            .trimmingCharacters(in: .whitespaces)
+            .uppercased()
+            .hasPrefix("FDI-BEFUNDE")
+    }
+
+    /// Normalises a spoken tooth token to an FDI code: "14", "1.4", "2,3"
+    /// all yield the two-digit code. Returns nil for anything invalid.
+    private func fdiCode(from token: String) -> Int? {
+        let digits = token.filter(\.isNumber)
+        guard digits.count == 2, let tooth = Int(digits) else { return nil }
+        let quadrant = tooth / 10, position = tooth % 10
+        guard (1...4).contains(quadrant), (1...8).contains(position) else { return nil }
+        return tooth
+    }
+
+    /// Findings parsed from the machine-readable first line, e.g.
+    /// "FDI-BEFUNDE: 42=Krone (Gold); 46=Krone (Keramik)".
+    private var dentalFindings: [Int: String] {
+        guard let line = summary
+            .components(separatedBy: .newlines)
+            .first(where: { isFdiLine($0) })
+        else { return [:] }
+
+        guard let colon = line.firstIndex(of: ":") else { return [:] }
+        let payload = line[line.index(after: colon)...]
+            .replacingOccurrences(of: "*", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard !payload.isEmpty, payload.lowercased() != "keine" else { return [:] }
+
+        var result: [Int: String] = [:]
+        for entry in payload.components(separatedBy: ";") {
+            let parts = entry.components(separatedBy: "=")
+            guard parts.count == 2, let tooth = fdiCode(from: parts[0]) else { continue }
+            var finding = parts[1].trimmingCharacters(in: .whitespaces)
+            if finding.hasSuffix(".") { finding = String(finding.dropLast()) }
+            if !finding.isEmpty { result[tooth] = finding }
+        }
+        return result
+    }
+
+    /// Summary text without the machine-readable FDI line.
+    private var displayedSummary: String {
+        summary
+            .components(separatedBy: .newlines)
+            .filter { !isFdiLine($0) }
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
-// MARK: - Gemma Download Banner
+// MARK: - Tooth Schema View
+//
+// Compact FDI chart: two rows of 16 (upper 18-28, lower 48-38), quadrant gap
+// in the middle. Teeth with findings are highlighted; findings are listed
+// below as chips.
+struct ToothSchemaView: View {
+    let findings: [Int: String]
+
+    private let upperRow = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
+    private let lowerRow = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Zahnschema (FDI)", systemImage: "square.grid.4x3.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(.secondary)
+
+            VStack(spacing: 4) {
+                toothRow(upperRow)
+                toothRow(lowerRow)
+            }
+
+            if !findings.isEmpty {
+                FlowLayoutCompat(spacing: 6) {
+                    ForEach(findings.sorted(by: { $0.key < $1.key }), id: \.key) { tooth, finding in
+                        Text("\(tooth) \(finding)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(Color("MedventiBlue"))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color("MedventiBlue").opacity(0.1))
+                            .cornerRadius(6)
+                    }
+                }
+
+                // Copyable Unicode version of the schema incl. findings —
+                // pastes cleanly into KIS/PVS free-text fields.
+                Text(unicodeSchema)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    UIPasteboard.general.string = unicodeSchema
+                } label: {
+                    Label("Schema kopieren", systemImage: "doc.on.doc")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Color("MedventiBlue"))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color("MedventiBlue").opacity(0.05))
+        .cornerRadius(10)
+    }
+
+    /// Plain-text FDI schema with ° marking teeth that carry a finding,
+    /// followed by one line per finding. Monospaced-friendly.
+    private var unicodeSchema: String {
+        func row(_ teeth: [Int]) -> String {
+            teeth.enumerated().map { index, tooth in
+                let cell = findings[tooth] != nil ? "\(tooth)°" : "\(tooth) "
+                return (index == 8 ? "│ " : "") + cell
+            }.joined(separator: " ")
+        }
+        var lines = [row(upperRow), row(lowerRow)]
+        if !findings.isEmpty {
+            lines.append("")
+            for (tooth, finding) in findings.sorted(by: { $0.key < $1.key }) {
+                lines.append("\(tooth)° \(finding)")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func toothRow(_ teeth: [Int]) -> some View {
+        HStack(spacing: 2) {
+            ForEach(Array(teeth.enumerated()), id: \.element) { index, tooth in
+                if index == 8 {
+                    // Midline between quadrants
+                    Rectangle()
+                        .fill(Color.secondary.opacity(0.4))
+                        .frame(width: 1, height: 18)
+                        .padding(.horizontal, 1)
+                }
+                toothCell(tooth)
+            }
+        }
+    }
+
+    private func toothCell(_ tooth: Int) -> some View {
+        let hasFinding = findings[tooth] != nil
+        return Text("\(tooth)")
+            .font(.system(size: 9, weight: hasFinding ? .bold : .regular, design: .monospaced))
+            .foregroundColor(hasFinding ? .white : .secondary)
+            .frame(maxWidth: .infinity, minHeight: 20)
+            .background(hasFinding ? Color("MedventiBlue") : Color(.tertiarySystemFill))
+            .cornerRadius(4)
+            .accessibilityLabel(hasFinding ? "Zahn \(tooth): \(findings[tooth] ?? "")" : "Zahn \(tooth)")
+    }
+}
+
+/// Minimal wrapping layout for the finding chips (iOS 16+).
+struct FlowLayoutCompat: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x + size.width > width, x > 0 {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: width, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX, x > bounds.minX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
+// MARK: - Local Model Banner
 struct GemmaDownloadBanner: View {
     @ObservedObject var engine: GemmaEngine
 
@@ -494,22 +746,22 @@ struct GemmaDownloadBanner: View {
             if engine.isDownloading {
                 HStack(spacing: 10) {
                     ProgressView(value: engine.downloadProgress)
-                        .tint(Color("UMRBlue"))
+                        .tint(Color("MedventiBlue"))
                     Text("\(Int(engine.downloadProgress * 100)) %")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.secondary)
                         .frame(width: 40, alignment: .trailing)
                 }
-                Text("Gemma 2B wird geladen (~1,3 GB) …")
+                Text("Lokales Apple-Modell wird vorbereitet …")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
             } else {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Gemma-Modell nicht vorhanden")
+                        Text("Lokales Apple-Modell nicht bereit")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(.primary)
-                        Text("Einmalig ~1,3 GB, danach vollständig offline")
+                        Text("Danach kann die Strukturierung auf unterstützten Geräten lokal laufen")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                     }
@@ -521,7 +773,7 @@ struct GemmaDownloadBanner: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
-                    .background(Color("UMRBlue"))
+                    .background(Color("MedventiBlue"))
                     .cornerRadius(8)
                 }
                 if let err = engine.error {
@@ -532,8 +784,8 @@ struct GemmaDownloadBanner: View {
             }
         }
         .padding(12)
-        .background(Color("UMRBlue").opacity(0.07))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color("UMRBlue").opacity(0.2)))
+        .background(Color("MedventiBlue").opacity(0.07))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color("MedventiBlue").opacity(0.2)))
         .cornerRadius(10)
     }
 }

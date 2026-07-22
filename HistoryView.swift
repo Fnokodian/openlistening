@@ -51,7 +51,7 @@ struct RecordRow: View {
             HStack {
                 Text(record.formattedDate)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Color("UMRBlue"))
+                    .foregroundColor(Color("MedventiBlue"))
                 Spacer()
                 Text(record.formattedDuration)
                     .font(.system(size: 11, design: .monospaced))
@@ -61,7 +61,7 @@ struct RecordRow: View {
                     .foregroundColor(.white)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color("UMRBlue").opacity(0.8))
+                    .background(Color("MedventiBlue").opacity(0.8))
                     .cornerRadius(4)
             }
             Text(record.shortPreview)
@@ -95,12 +95,12 @@ struct RecordDetailView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("Transkript", systemImage: "doc.text")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(Color("UMRBlue"))
+                            .foregroundColor(Color("MedventiBlue"))
                             .padding(.horizontal, 16)
 
                         Text(record.transcript)
-                            .font(.system(size: 15))
-                            .lineSpacing(5)
+                            .font(.system(size: 17))
+                            .lineSpacing(6)
                             .textSelection(.enabled)
                             .padding(16)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,7 +119,7 @@ struct RecordDetailView: View {
                     }
                     .padding(.horizontal, 16)
                     .buttonStyle(.plain)
-                    .foregroundColor(Color("UMRBlue"))
+                    .foregroundColor(Color("MedventiBlue"))
                 }
                 .padding(.top, 16)
             }
@@ -136,7 +136,7 @@ struct RecordDetailView: View {
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    .tint(Color("UMRBlue"))
+                    .tint(Color("MedventiBlue"))
                 }
             }
         }
@@ -149,10 +149,10 @@ struct RecordDetailView: View {
             Text(text)
                 .font(.system(size: 11, weight: .medium))
         }
-        .foregroundColor(Color("UMRBlue"))
+        .foregroundColor(Color("MedventiBlue"))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color("UMRBlue").opacity(0.1))
+        .background(Color("MedventiBlue").opacity(0.1))
         .cornerRadius(8)
     }
 }
